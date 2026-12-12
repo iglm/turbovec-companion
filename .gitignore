@@ -1,0 +1,13 @@
+# Índices y datos nunca a GitHub: aquí vive solo el código.
+# Los corpus privados (cerebro, distrito, GemBridge) y sus sidecars
+# quedan en la máquina; export_guard ya rechaza publicarlos y esto
+# cierra la puerta también para un `git add -A` descuidado.
+*.tv
+indices/
+metadata.jsonl
+metadata.jsonl.gz
+manifest.json
+__pycache__/
+*.pyc
+.env
+*.log
