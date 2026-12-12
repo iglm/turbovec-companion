@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .embeddings import embed
+from .embeddings import embed, validate_index_params
 
 SECRET_RE = re.compile(
     r"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}"
@@ -96,6 +96,7 @@ class CorpusIndex:
         ids = [d["id"] for d in docs]
         if len(set(ids)) != len(ids):
             raise ValueError(f"corpus {corpus}: duplicate ids, fail closed")
+        validate_index_params(dim, bit_width)
         from turbovec import IdMapIndex
         self.corpus, self.privacy, self.docs, self.dim = corpus, privacy, docs, dim
         self.by_id = {d["id"]: d for d in docs}
