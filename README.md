@@ -67,7 +67,8 @@ flowchart LR
 | Fork limpio, companion vivo | Fork para actualizaciones; companion para uso diario |
 | Issue antes que PR | CONTRIBUTING upstream exige issue e invitación |
 | Sin secretos en archivos | Solo metadatos públicos DOI |
-| DOI único, fallo cerrado | Duplicado en catálogo detiene la carga |
+| DOI único, fallo cerrado | Duplicado en catálogo detiene la carga, también si solo cambia mayúsculas (el id estable pasa a minúsculas) |
+| Índices nunca a GitHub | `.gitignore` bloquea `*.tv`, `indices/`, sidecars y manifiesto; en el repo vive solo el código, los corpus privados quedan en la máquina |
 
 Autor: **Lucas Mateo Tabares Franco**. Licencia MIT.
 
@@ -93,7 +94,7 @@ sidecar `metadata.jsonl.gz` solo ids+metadatos en streaming
 (6.380.688 → 1.194.707 bytes en el catálogo real), solo bit_width 2/4,
 dims de bloque débil rechazadas, búsqueda serializada por índice,
 adds en chunks acotados y oversample 4× con rerank coseno exacto
-(recall@10 de auditoría 1,0 en 5 consultas ES). 14/14 pruebas.
+(recall@10 de auditoría 1,0 en 5 consultas ES). 18/18 pruebas.
 
 ## Embeddings reales + recall + privacidad (v0.3.0, 2026-12-12)
 
