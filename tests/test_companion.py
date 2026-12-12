@@ -196,3 +196,43 @@ class TestUpstreamIssueGuards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "k debe ser entero"):
             idx.audit(["café"], k=0)
         self.assertEqual(idx.search("café", k=0), [])
+
+
+class TestReconciliacion20261212(unittest.TestCase):
+    """Fricciones reproducidas al reconciliar v0.4 local con GitHub."""
+
+    def test_duplicate_doi_case_insensitive_fails_closed(self):
+        # stable_id lowercases, so 10.1/X and 10.1/x are the same id;
+        # load_catalog used to accept both and by_id kept only one.
+        fh = tempfile.NamedTemporaryFile(
+            "w", suffix=".csv", delete=False, newline="", encoding="utf-8")
+        w = csv.DictWriter(
+            fh, fieldnames=["tema", "titulo", "doi", "idioma", "palabras_clave"])
+        w.writeheader()
+        w.writerow({"tema": "Café", "titulo": "A", "doi": "10.1/X",
+                    "idioma": "spa", "palabras_clave": ""})
+        w.writerow({"tema": "Café", "titulo": "B", "doi": "10.1/x",
+                    "idioma": "spa", "palabras_clave": ""})
+        fh.close()
+        with self.assertRaises(ValueError):
+            load_catalog(fh.name)
+
+    def test_catalog_duplicate_ids_and_empty_fail_closed(self):
+        from turbovec_companion import CatalogIndex
+        row = {"id": 7, "titulo": "ácidos húmicos café", "doi": "10.1/a",
+               "tema": "Café", "idioma": "spa", "palabras_clave": ""}
+        with self.assertRaises(ValueError):
+            CatalogIndex([row, dict(row, doi="10.1/b")])
+        with self.assertRaises(ValueError):
+            CatalogIndex([])
+
+    def test_gitignore_blocks_indices_and_private_sidecars(self):
+        # Privacy guard: indices/private sidecars never reach GitHub,
+        # not even through a careless `git add -A` in a working copy.
+        ignore = (Path(__file__).resolve().parent.parent / ".gitignore")
+        patterns = {ln.strip() for ln in ignore.read_text(
+            encoding="utf-8").splitlines() if ln.strip()
+            and not ln.startswith("#")}
+        for needed in ("*.tv", "indices/", "metadata.jsonl",
+                       "metadata.jsonl.gz", "manifest.json", ".env"):
+            self.assertIn(needed, patterns)
