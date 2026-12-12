@@ -70,3 +70,16 @@ flowchart LR
 | DOI único, fallo cerrado | Duplicado en catálogo detiene la carga |
 
 Autor: **Lucas Mateo Tabares Franco**. Licencia MIT.
+
+## Multi-corpus en todo (2026-12-12)
+
+Orden de Lucas: implementarlo en todo, siempre. Un índice por corpus, nunca mezclados:
+
+| Corpus | Privacidad | Documentos | Recall@10 | Latencia |
+|---|---|---|---|---|
+| libros (artículos DOI + catálogo) | público | 14.911 | 0,9333 | 0,56 ms |
+| cerebro (reglas/metodología) | privado | 1.321 | 0,9000 | 0,26 ms |
+| distrito Río Pijao–Morro Azul | privado | 1.082 | 0,8000 | 0,21 ms |
+| GemBridge (reportes locales) | privado | 2.631 | 0,9333 | 0,38 ms |
+
+Guardas: corpus privado vive solo en la máquina (directorio 0700) y `export_guard` rechaza publicarlo; columnas personales (nombre, documento, teléfono, correo) nunca se embeben ni se guardan; fragmentos con pinta de secreto se rechazan al ingerir; ids duplicados fallan cerrado. Los índices privados no se suben a GitHub: aquí vive solo el código.
