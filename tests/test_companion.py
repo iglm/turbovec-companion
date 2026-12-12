@@ -41,3 +41,30 @@ class TestCatalog(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCorpora(unittest.TestCase):
+    def test_private_export_refused_and_secret_rejected(self):
+        from turbovec_companion import CorpusIndex, export_guard, ingest_markdown
+        with tempfile.TemporaryDirectory() as td:
+            good = Path(td) / "regla.md"
+            good.write_text("# Regla\nHablar natural y explicar bien siempre.", encoding="utf-8")
+            bad = Path(td) / "secreto.md"
+            bad.write_text("# X\ntoken: abcdefgh12345678 no publicar", encoding="utf-8")
+            docs, rejected = ingest_markdown([good, bad], "cerebro")
+            self.assertEqual(rejected, 1)
+            idx = CorpusIndex("cerebro", "privado", docs)
+            manifest = idx.save(Path(td) / "idx")
+            self.assertEqual(manifest["privacidad"], "privado")
+            with self.assertRaises(PermissionError):
+                export_guard(manifest)
+            self.assertTrue(idx.search("hablar natural explicar", k=1))
+
+    def test_csv_drops_personal_columns(self):
+        from turbovec_companion import ingest_csv
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, newline="", encoding="utf-8") as fh:
+            fh.write("CODIGO_SICA,NOMBRES_CAFICULTOR,VEREDA,VARIEDAD\n7673600001,Persona Ejemplo,Morroazul,Castillo\n")
+            path = fh.name
+        docs, _ = ingest_csv(Path(path), "distrito")
+        self.assertNotIn("Persona Ejemplo", docs[0]["texto"])
+        self.assertIn("Castillo", docs[0]["texto"])
