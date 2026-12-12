@@ -29,6 +29,25 @@ def tokens(text: str) -> list[str]:
     return [t for t in TOKEN.findall(fold(text)) if t not in STOP]
 
 
+def validate_index_params(dim: int, bit_width: int) -> None:
+    """Fail closed on index params upstream shows are harmful or invalid.
+
+    bit_width=3 is stored in 4-bit fields upstream (same size, worse
+    recall: RyanCodrai/turbovec#561), invalid widths reach a search path
+    with a reported division-by-zero risk (#543), and 1-bit is not
+    supported upstream (#568). Only the widths measured in this house
+    (2 and 4) are accepted. Dim guidance: avoid weak-block dims
+    (8*odd / 16*odd, #309); the house default 384 (block 128) is safe.
+    """
+    if dim <= 0 or dim % 8:
+        raise ValueError("dim must be a positive multiple of 8")
+    if bit_width not in (2, 4):
+        raise ValueError(
+            "bit_width must be 2 or 4 (3 is a worse 4-bit upstream; "
+            "other widths are unsupported)"
+        )
+
+
 def embed(texts: list[str], dim: int = 384) -> np.ndarray:
     if dim <= 0 or dim % 8:
         raise ValueError("dim must be a positive multiple of 8")
