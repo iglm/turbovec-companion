@@ -27,3 +27,30 @@ Fricciones reales:
 
 Sin fricción en: búsqueda k>n, índice vacío, remove inexistente (False),
 sync/load roundtrip, filtro allowlist con duplicados.
+
+## 2026-12-12 — Guardas desde issues abiertos upstream (revisión casa)
+
+Revisión de los issues abiertos de RyanCodrai/turbovec contra este
+companion (informe casa 2026-12-12). Aplicado aquí, con prueba:
+
+- **#561 / #543 / #568 — `bit_width` validado:** solo 2 o 4. El 3-bit se
+  guarda en campos de 4-bit (mismo tamaño, peor recall), un ancho inválido
+  llega a una ruta de búsqueda con riesgo reportado de división por cero,
+  y 1-bit no existe upstream. `validate_index_params` falla cerrado antes
+  de construir el índice en `CatalogIndex` y `CorpusIndex`.
+
+Registrado como regla operativa, sin código nuevo:
+
+- **#569 / #336 — concurrencia:** no lanzar `search()` concurrente tras
+  `prepare()` en la ruta 4-bit (deadlock reportado en 1.1.2) ni asumir
+  que más hilos del llamador escalan (el techo es rayon). Este companion
+  busca en un solo hilo y no llama `prepare()`: se mantiene así.
+- **#571 — memoria en `add()` masivo:** un `add` grande retiene memoria
+  por índice; a escala catálogo (14.842) no dolió en el piloto, pero al
+  crecer se construye por tandas o en proceso aparte.
+- **#309 / #310 — recall en datos dispersos:** evitar dims de bloque
+  débil (8·impar / 16·impar); el 384 de la casa (bloque 128) es seguro.
+  Los embeddings hashing son dispersos: el recall se audita contra
+  búsqueda exacta (`audit`) antes de fiarse, no por el claim del README.
+- **#425 / #427 — sidecar:** ya cumplido en diseño (solo id + metadatos,
+  nunca texto completo); gzip medido en el piloto si el tamaño duele.
