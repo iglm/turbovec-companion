@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+  <rect width="1200" height="300" fill="#0f2e1f"/>
+  <circle cx="1020" cy="70" r="130" fill="#1d5c3a" opacity="0.55"/>
+  <circle cx="1120" cy="240" r="90" fill="#2e7d4f" opacity="0.4"/>
+  <text x="70" y="130" font-family="Georgia,serif" font-size="72" fill="#f4f1e6">turbovec-companion</text>
+  <text x="74" y="185" font-family="Verdana,sans-serif" font-size="27" fill="#cfe3d4">Búsqueda semántica local · catálogo DOI · recall verificado</text>
+  <text x="74" y="235" font-family="Verdana,sans-serif" font-size="22" fill="#9fc4ab">Lucas Mateo Tabares Franco</text>
+</svg>
