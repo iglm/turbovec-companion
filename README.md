@@ -1,0 +1,72 @@
+<p align="center"><img src="assets/hero.svg" alt="turbovec-companion" width="100%"></p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
+  <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python">
+  <img src="https://img.shields.io/badge/upstream-turbovec-green" alt="turbovec">
+  <img src="https://img.shields.io/badge/uso-cat%C3%A1logo%20DOI-orange" alt="Catálogo DOI">
+</p>
+
+# turbovec-companion
+
+Companion de la casa para [turbovec](https://github.com/RyanCodrai/turbovec): búsqueda semántica local del catálogo de **Lucas Mateo Tabares Franco** (14.842 artículos y 115 libros con DOI), con metadatos DOI, filtro por tema e idioma, auditoría de recall contra búsqueda exacta y registro de fricciones.
+
+El fork limpio vive en [iglm/turbovec](https://github.com/iglm/turbovec) para recibir actualizaciones y preparar parches. Este companion es el que se usa a diario porque tiene nuestras mejoras.
+
+## Piloto verificado (2026-12-12)
+
+| Medida | Valor |
+|---|---|
+| Documentos | 14.842 artículos, 24 temas |
+| Dimensión / bits | 384 / 4-bit |
+| Recall@10 vs exacto | 0,9667 |
+| Latencia media | 0,39 ms |
+| Índice turbovec | 3.473.620 bytes |
+| Float32 equivalente | 22.797.312 bytes (6,6×) |
+| Sidecar metadatos JSONL | 6.380.688 bytes (gzip: 1.962.711) |
+| 2-bit: recall@10 / índice | 0,8833 / 1.848.628 bytes |
+
+Embeddings del piloto: hashing determinista ES/EN (unigramas + bigramas, pliegue de acentos, stopwords), sin modelo ni servicio externo. Es la línea base reproducible; un modelo real puede reemplazarla sin cambiar índice ni metadatos.
+
+## Flujos
+
+```mermaid
+flowchart LR
+  A[Catálogo CSV DOI] --> B[Embeddings hashing ES/EN]
+  B --> C[IdMapIndex turbovec]
+  A --> D[Sidecar JSONL id+DOI+tema]
+  C --> E[Búsqueda + allowlist tema/idioma]
+  D --> E
+  E --> F[Resultados con DOI]
+```
+
+```mermaid
+flowchart TD
+  A[Uso real diario] --> B{¿Fricción?}
+  B -- No --> A
+  B -- Sí --> C[Registro en docs/FRICCIONES.md]
+  C --> D[Reproducir mínimo]
+  D --> E[Puerta: licencia, duplicados, CONTRIBUTING]
+  E --> F[Issue primero; PR solo por invitación del maintainer]
+```
+
+```mermaid
+flowchart LR
+  A[Productor] --> B[Verificador distinto]
+  B --> C{¿Prueba nombrada?}
+  C -- Sí --> D[Completado]
+  C -- No --> A
+```
+
+## Reglas
+
+| Regla | Cómo se cumple |
+|---|---|
+| Sin prueba no hay completado | Piloto con recall, latencia y tamaños medidos |
+| Productor ≠ verificador | Revisión independiente antes de publicar |
+| Fork limpio, companion vivo | Fork para actualizaciones; companion para uso diario |
+| Issue antes que PR | CONTRIBUTING upstream exige issue e invitación |
+| Sin secretos en archivos | Solo metadatos públicos DOI |
+| DOI único, fallo cerrado | Duplicado en catálogo detiene la carga |
+
+Autor: **Lucas Mateo Tabares Franco**. Licencia MIT.
