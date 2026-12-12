@@ -28,29 +28,17 @@ Fricciones reales:
 Sin fricción en: búsqueda k>n, índice vacío, remove inexistente (False),
 sync/load roundtrip, filtro allowlist con duplicados.
 
-## 2026-12-12 — Guardas desde issues abiertos upstream (revisión casa)
+## 2026-12-12 — Issues upstream aplicados en el companion
 
-Revisión de los issues abiertos de RyanCodrai/turbovec contra este
-companion (informe casa 2026-12-12). Aplicado aquí, con prueba:
+Sin esperar al maintainer: sidecar gzip ids+metadatos (#425/#427/#572,
+6.380.688 → 1.194.707 B), bit_width solo 2/4 (#561/#568/#543), dim de
+bloque débil rechazada (#309), búsqueda serializada (#569/#336), adds
+en chunks (#571), oversample+rerank exacto (#332/#310/#370) y
+manifiesto con sha256 (#547). Detalle y descartes justificados en
+ISSUES-UPSTREAM-APLICADOS.md. 14/14 pruebas, recall@10 auditoría 1,0.
 
-- **#561 / #543 / #568 — `bit_width` validado:** solo 2 o 4. El 3-bit se
-  guarda en campos de 4-bit (mismo tamaño, peor recall), un ancho inválido
-  llega a una ruta de búsqueda con riesgo reportado de división por cero,
-  y 1-bit no existe upstream. `validate_index_params` falla cerrado antes
-  de construir el índice en `CatalogIndex` y `CorpusIndex`.
-
-Registrado como regla operativa, sin código nuevo:
-
-- **#569 / #336 — concurrencia:** no lanzar `search()` concurrente tras
-  `prepare()` en la ruta 4-bit (deadlock reportado en 1.1.2) ni asumir
-  que más hilos del llamador escalan (el techo es rayon). Este companion
-  busca en un solo hilo y no llama `prepare()`: se mantiene así.
-- **#571 — memoria en `add()` masivo:** un `add` grande retiene memoria
-  por índice; a escala catálogo (14.842) no dolió en el piloto, pero al
-  crecer se construye por tandas o en proceso aparte.
-- **#309 / #310 — recall en datos dispersos:** evitar dims de bloque
-  débil (8·impar / 16·impar); el 384 de la casa (bloque 128) es seguro.
-  Los embeddings hashing son dispersos: el recall se audita contra
-  búsqueda exacta (`audit`) antes de fiarse, no por el claim del README.
-- **#425 / #427 — sidecar:** ya cumplido en diseño (solo id + metadatos,
-  nunca texto completo); gzip medido en el piloto si el tamaño duele.
+## 2026-12-12 — embeddings reales
+- fastembed/HF: el `NO_PROXY` del entorno rompe httpx (`Invalid port ':1]'`);
+  descargar modelo con `NO_PROXY= no_proxy=`. Fricción de entorno, no upstream.
+- Re-embeber al reconstruir índices: resuelto con caché por hash en companion.
+- Reranking exacto con oversample ×4 sube recall@10 a 1,0000 (real, n=990).
