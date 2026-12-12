@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .embeddings import embed
+from .embeddings import embed, validate_index_params
 
 
 def stable_id(doi: str) -> int:
@@ -44,6 +44,7 @@ def load_catalog(csv_path: str | Path) -> list[dict]:
 
 class CatalogIndex:
     def __init__(self, rows: list[dict], dim: int = 384, bit_width: int = 4):
+        validate_index_params(dim, bit_width)
         from turbovec import IdMapIndex
 
         self.rows = rows
