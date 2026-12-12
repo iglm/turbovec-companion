@@ -29,17 +29,6 @@ class TestCatalog(unittest.TestCase):
         w.writeheader(); w.writerows(rows); fh.close()
         return fh.name
 
-    def test_bit_width_3_and_invalid_rejected_before_index(self):
-        # Upstream #561 (3-bit = worse 4-bit), #543 (invalid width risk),
-        # #568 (no 1-bit): only measured widths 2 and 4 are accepted.
-        from turbovec_companion import CatalogIndex, CorpusIndex
-        doc = [{"id": 1, "texto": "hola", "titulo": "t", "fuente": "f"}]
-        for bw in (0, 1, 3, 5):
-            with self.assertRaises(ValueError):
-                CatalogIndex([], bit_width=bw)
-            with self.assertRaises(ValueError):
-                CorpusIndex("x", "publico", doc, bit_width=bw)
-
     def test_stable_id_and_duplicate_doi_fails_closed(self):
         self.assertEqual(stable_id("10.5281/zenodo.1"), stable_id("10.5281/zenodo.1"))
         path = self._csv([
@@ -79,3 +68,131 @@ class TestCorpora(unittest.TestCase):
         docs, _ = ingest_csv(Path(path), "distrito")
         self.assertNotIn("Persona Ejemplo", docs[0]["texto"])
         self.assertIn("Castillo", docs[0]["texto"])
+
+
+class TestRealBackendAndPrivacy(unittest.TestCase):
+    def _docs(self):
+        return [{"id": i + 1, "fuente": f"f{i}", "titulo": t, "texto": t}
+                for i, t in enumerate([
+                    "ácidos húmicos café suelo", "sigatoka negra plátano hoja",
+                    "encalado cal dolomítica acidez", "broca del café grano",
+                    "fertilización potasio banano"] * 4)]
+
+    def test_private_refuses_external_embedder(self):
+        from turbovec_companion import CorpusIndex
+        class External:
+            name = "api-externa"; is_local = False; dim = 384
+            def embed(self, texts): return embed(texts)
+        docs = self._docs()
+        for n, d in enumerate(docs): d["id"] = n + 1
+        with self.assertRaises(PermissionError):
+            CorpusIndex("distrito", "privado", docs, embedder=External())
+
+    def test_rerank_recall_and_manifest_embedder(self):
+        import os, stat
+        from turbovec_companion import CorpusIndex
+        docs = self._docs()
+        for n, d in enumerate(docs): d["id"] = n + 1; d["texto"] += " " + " ".join(f"termino{n}x{j}" for j in range(n + 1))
+        idx = CorpusIndex("libros", "privado", docs, oversample=4)
+        audit = idx.audit(["ácidos húmicos café", "sigatoka plátano"], k=5)
+        self.assertGreaterEqual(audit["recall_at_k"], 0.9)
+        with tempfile.TemporaryDirectory() as td:
+            man = idx.save(Path(td) / "idx")
+            self.assertEqual(man["embedder"], "hashing-es-en-v1")
+            mode = stat.S_IMODE(os.stat(Path(td) / "idx" / "metadata.jsonl.gz").st_mode)
+            self.assertEqual(mode, 0o600)
+
+    def test_secret_variants_and_drop_cols(self):
+        from turbovec_companion import ingest_csv, ingest_markdown
+        with tempfile.TemporaryDirectory() as td:
+            bad = Path(td) / "b.md"
+            bad.write_text("# X\nAuthorization: Bearer abcdefghijklmnop1234", encoding="utf-8")
+            docs, rejected = ingest_markdown([bad], "cerebro")
+            self.assertEqual((docs, rejected), ([], 1))
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, newline="", encoding="utf-8") as fh:
+            fh.write("CODIGO,CELULAR,PROPIETARIO,VEREDA\n1,3001234567,Persona,Morroazul\n"); path = fh.name
+        docs, _ = ingest_csv(Path(path), "distrito")
+        self.assertNotIn("3001234567", docs[0]["texto"])
+        self.assertNotIn("Persona", docs[0]["texto"])
+
+
+class TestUpstreamIssueGuards(unittest.TestCase):
+    """Mitigations applied without waiting for the maintainer."""
+
+    def _docs(self, n=40):
+        temas = ["ácidos húmicos café suelo", "sigatoka negra plátano hoja",
+                 "encalado cal dolomítica acidez", "broca café grano",
+                 "fertilización potasio banano"]
+        return [{"id": i + 1, "fuente": f"f{i}", "titulo": temas[i % 5],
+                 "texto": temas[i % 5] + f" termino{i}"} for i in range(n)]
+
+    def test_bit_width_3_1_and_invalid_rejected(self):  # #561 #568 #543
+        from turbovec_companion import CorpusIndex
+        for bits in (1, 3, 5, 16):
+            with self.assertRaises(ValueError):
+                CorpusIndex("x", "publico", self._docs(5), bit_width=bits)
+
+    def test_weak_block_dim_rejected(self):  # #309
+        from turbovec_companion import CorpusIndex
+        with self.assertRaises(ValueError):
+            CorpusIndex("x", "publico", self._docs(5), dim=104)
+
+    def test_sidecar_gzip_ids_metadata_only_and_load(self):  # #425 #427 #572
+        from turbovec_companion import CorpusIndex, load_metadata
+        idx = CorpusIndex("libros", "publico", self._docs())
+        with tempfile.TemporaryDirectory() as td:
+            man = idx.save(Path(td) / "idx")
+            self.assertEqual(man["metadata_format"], "jsonl.gz ids+metadata")
+            self.assertTrue((Path(td) / "idx" / "metadata.jsonl.gz").exists())
+            rows = load_metadata(Path(td) / "idx")
+            self.assertEqual(len(rows), 40)
+            self.assertEqual(set(rows[0]), {"id", "fuente", "titulo"})
+            self.assertEqual(len(man["index_sha256"]), 64)
+
+    def test_concurrent_search_serialized_no_deadlock(self):  # #569 #336
+        import threading
+        from turbovec_companion import CorpusIndex
+        idx = CorpusIndex("libros", "publico", self._docs(200))
+        out, errs = [], []
+        def work():
+            try:
+                for _ in range(10):
+                    out.append(idx.search("ácidos húmicos café", k=3)[0]["titulo"])
+            except Exception as e:  # noqa: BLE001
+                errs.append(e)
+        threads = [threading.Thread(target=work) for _ in range(8)]
+        for t in threads: t.start()
+        for t in threads: t.join(timeout=30)
+        self.assertFalse(any(t.is_alive() for t in threads))
+        self.assertEqual(errs, [])
+        self.assertEqual(len(out), 80)
+
+    def test_catalog_rerank_and_slim_sidecar(self):  # #332 + #427
+        from turbovec_companion import CatalogIndex, load_metadata
+        rows = [{"id": i + 1, "titulo": t, "doi": f"10.1/{i}",
+                 "tema": "Café", "idioma": "spa", "palabras_clave": "secreto-kw"}
+                for i, t in enumerate(["ácidos húmicos café"] * 10 +
+                                      ["sigatoka plátano"] * 10)]
+        idx = CatalogIndex(rows)
+        self.assertIn("húmicos", idx.search("ácidos húmicos café", k=1)[0]["titulo"])
+        with tempfile.TemporaryDirectory() as td:
+            idx.save(Path(td) / "idx")
+            meta = load_metadata(Path(td) / "idx")
+            self.assertNotIn("palabras_clave", meta[0])
+
+    def test_param_types_and_k_validated_with_own_message(self):
+        # 2.0 == 2 used to slip through; float dim died with TypeError;
+        # search(k=-1) leaked the internal oversample ("got -4").
+        from turbovec_companion import CorpusIndex, validate_index_params
+        for dim, bits in [(384, 2.0), (384.0, 4), (384, True), ("384", 4)]:
+            with self.assertRaises(ValueError):
+                validate_index_params(dim, bits)
+        validate_index_params(192, 4)  # block exactly 64: allowed (#309)
+        with self.assertRaises(ValueError):
+            validate_index_params(200, 4)  # weak block 8
+        idx = CorpusIndex("libros", "publico", self._docs(20))
+        with self.assertRaisesRegex(ValueError, "k debe ser entero"):
+            idx.search("café", k=-1)
+        with self.assertRaisesRegex(ValueError, "k debe ser entero"):
+            idx.audit(["café"], k=0)
+        self.assertEqual(idx.search("café", k=0), [])
