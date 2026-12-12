@@ -29,6 +29,17 @@ class TestCatalog(unittest.TestCase):
         w.writeheader(); w.writerows(rows); fh.close()
         return fh.name
 
+    def test_bit_width_3_and_invalid_rejected_before_index(self):
+        # Upstream #561 (3-bit = worse 4-bit), #543 (invalid width risk),
+        # #568 (no 1-bit): only measured widths 2 and 4 are accepted.
+        from turbovec_companion import CatalogIndex, CorpusIndex
+        doc = [{"id": 1, "texto": "hola", "titulo": "t", "fuente": "f"}]
+        for bw in (0, 1, 3, 5):
+            with self.assertRaises(ValueError):
+                CatalogIndex([], bit_width=bw)
+            with self.assertRaises(ValueError):
+                CorpusIndex("x", "publico", doc, bit_width=bw)
+
     def test_stable_id_and_duplicate_doi_fails_closed(self):
         self.assertEqual(stable_id("10.5281/zenodo.1"), stable_id("10.5281/zenodo.1"))
         path = self._csv([
