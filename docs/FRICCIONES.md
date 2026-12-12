@@ -35,10 +35,37 @@ Sin esperar al maintainer: sidecar gzip ids+metadatos (#425/#427/#572,
 bloque débil rechazada (#309), búsqueda serializada (#569/#336), adds
 en chunks (#571), oversample+rerank exacto (#332/#310/#370) y
 manifiesto con sha256 (#547). Detalle y descartes justificados en
-ISSUES-UPSTREAM-APLICADOS.md. 14/14 pruebas, recall@10 auditoría 1,0.
+ISSUES-UPSTREAM-APLICADOS.md. 18/18 pruebas, recall@10 auditoría 1,0.
 
 ## 2026-12-12 — embeddings reales
 - fastembed/HF: el `NO_PROXY` del entorno rompe httpx (`Invalid port ':1]'`);
   descargar modelo con `NO_PROXY= no_proxy=`. Fricción de entorno, no upstream.
 - Re-embeber al reconstruir índices: resuelto con caché por hash en companion.
 - Reranking exacto con oversample ×4 sube recall@10 a 1,0000 (real, n=990).
+
+## 2026-12-12 — Reconciliación v0.4 local ↔ GitHub
+
+Al comparar el árbol local con el remoto (blob a blob) apareció la
+sincronización a medias: `corpora.py`, `__init__.py`, pruebas y README
+de v0.4 ya estaban en GitHub, pero `upstream_guards.py` y
+`docs/ISSUES-UPSTREAM-APLICADOS.md` solo existían en local y
+`catalog.py` remoto era la versión intermedia; resultado: CI en rojo
+por importar un módulo ausente. `docs/USO.md` existía solo en remoto
+y se preservó tal cual al bajarlo a local. Reconciliación en orden
+seguro (primero el módulo que falta, después `catalog.py`) con
+relectura blob a blob al cerrar; ningún índice ni dato privado subió.
+
+Dos fricciones más reproducidas en la misma pasada, corregidas con
+prueba nombrada (18/18):
+
+1. **DOI duplicado por mayúsculas.** `stable_id` pasa el DOI a
+   minúsculas, pero `load_catalog` comparaba el DOI crudo: `10.1/X` y
+   `10.1/x` entraban como dos filas con el mismo id y `by_id` se
+   quedaba con una en silencio. Ahora la comparación es en minúsculas
+   y `CatalogIndex` también rechaza ids duplicados y catálogo vacío,
+   como ya hacía `CorpusIndex`.
+2. **Sin `.gitignore`.** Nada impedía que un `git add -A` descuidado
+   en una copia de trabajo subiera `index.tv`, el sidecar o el
+   manifiesto de un corpus privado. `.gitignore` bloquea `*.tv`,
+   `indices/`, `metadata.jsonl(.gz)`, `manifest.json` y `.env`, con
+   prueba que exige esos patrones.
