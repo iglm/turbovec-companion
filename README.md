@@ -116,3 +116,28 @@ closed), archivos del índice privado 0600 / directorio 0700, regex de
 secretos ampliada (Bearer, JWT, Google, Slack, credenciales en URL) y
 columnas personales ampliadas (celular, WhatsApp, propietario, titular,
 NIT/RUT) nunca embebidas ni guardadas. Manifiesto registra embedder usado.
+
+## Híbrido hashing + real (v0.5.0, 2026-12-12)
+
+La evaluación etiquetada grande (14.842 artículos, 70 consultas ES)
+mostró que ningún embedder gana en todo: el real gana en tema
+(P@10 0,3958 vs 0,2625) y el hashing en entidad/nombre propio
+(0,4174 vs 0,3739). `HybridIndex` fusiona ambos rankings con RRF de
+pesos iguales y pool 400 por lado (cada lado sigue siendo turbovec
+4-bit con oversample ×4 y rerank exacto):
+
+| Sistema | P@10 todo | tema | entidad | MRR | top-1 |
+|---|---|---|---|---|---|
+| hashing solo | 0,3643 | 0,2625 | 0,4174 | 0,6009 | 0,4857 |
+| real solo | 0,3814 | 0,3958 | 0,3739 | 0,5512 | 0,4571 |
+| **híbrido RRF pool 400** | **0,5043** | **0,4250** | **0,5457** | **0,7566** | **0,6571** |
+| techo RRF exacto | 0,5200 | 0,4375 | 0,5630 | 0,7563 | 0,6571 |
+
+Pool más profundo ayuda (100 → 0,4729; 200 → 0,4914; 400 → 0,5043)
+porque cada lado también preselecciona más hondo. Latencia con
+consulta nueva: ~64 ms media (domina embeber la consulta con el
+modelo real); con consulta cacheada ~4 ms. La caché de embeddings
+del modelo real ahora puede persistir a disco (`disk_cache=`):
+identidad de modelo verificada, solo hash→vector, 0600, y
+reconstruir el híbrido del catálogo baja de ~23 min a ~7 s.
+Corpus privado sigue rechazando embedder externo en ambos lados.

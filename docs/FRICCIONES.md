@@ -69,3 +69,20 @@ prueba nombrada (18/18):
    manifiesto de un corpus privado. `.gitignore` bloquea `*.tv`,
    `indices/`, `metadata.jsonl(.gz)`, `manifest.json` y `.env`, con
    prueba que exige esos patrones.
+
+## 2026-12-12 — Híbrido hashing+real y caché persistente
+
+Fricción: la evaluación etiquetada dejó dos ganadores parciales
+(real en tema, hashing en entidad) y la caché del modelo real vivía
+solo en memoria: cada proceso nuevo re-embebía el catálogo
+(~23 min medidos en esta VM para 14.842 docs).
+
+Resuelto en companion v0.5.0: `HybridIndex` con fusión RRF pesos
+iguales y pool 400 (P@10 0,5043 vs 0,3814 real / 0,3643 hashing;
+techo exacto 0,5200) y `disk_cache` persistente con identidad de
+modelo, validación finitud/forma antes de persistir, tmp seguro
+0600 y guardado solo por lotes (las consultas sueltas no reescriben
+ni se persisten). Reconstrucción desde caché: ~7 s. Verificador
+distinto en frío aprobó con observaciones; sus tres hallazgos
+serios (caché sin identidad de modelo, envenenamiento por NaN,
+`*.npz` fuera del `.gitignore`) quedaron corregidos con prueba.
