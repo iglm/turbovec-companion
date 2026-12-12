@@ -83,3 +83,35 @@ Orden de Lucas: implementarlo en todo, siempre. Un índice por corpus, nunca mez
 | GemBridge (reportes locales) | privado | 2.631 | 0,9333 | 0,38 ms |
 
 Guardas: corpus privado vive solo en la máquina (directorio 0700) y `export_guard` rechaza publicarlo; columnas personales (nombre, documento, teléfono, correo) nunca se embeben ni se guardan; fragmentos con pinta de secreto se rechazan al ingerir; ids duplicados fallan cerrado. Los índices privados no se suben a GitHub: aquí vive solo el código.
+
+## Issues upstream aplicados sin esperar al maintainer (v0.4.0)
+
+Leídos los 26 issues abiertos de turbovec y aplicadas en nuestra capa
+las mitigaciones útiles (`upstream_guards.py`, detalle en
+[docs/ISSUES-UPSTREAM-APLICADOS.md](docs/ISSUES-UPSTREAM-APLICADOS.md)):
+sidecar `metadata.jsonl.gz` solo ids+metadatos en streaming
+(6.380.688 → 1.194.707 bytes en el catálogo real), solo bit_width 2/4,
+dims de bloque débil rechazadas, búsqueda serializada por índice,
+adds en chunks acotados y oversample 4× con rerank coseno exacto
+(recall@10 de auditoría 1,0 en 5 consultas ES). 14/14 pruebas.
+
+## Embeddings reales + recall + privacidad (v0.3.0, 2026-12-12)
+
+Backend real local: `paraphrase-multilingual-MiniLM-L12-v2` (384d, ONNX vía
+fastembed, extra `[real]`), inferencia 100 % local tras descarga única del
+modelo; hashing ES/EN queda como línea base sin descarga. Búsqueda con
+oversample ×4 + reranking coseno exacto: la cuantización solo preselecciona.
+
+Benchmark muestra determinista catálogo (n=990, 8 consultas ES con sinónimos,
+recall@10 vs exacto): hashing 0,9500 → 0,9875 con rerank; real 0,9625 →
+**1,0000** con rerank, latencia 0,60 ms (consulta ya embebida en caché).
+Costo honesto: embeber 990 docs con modelo real tomó ~177 s en esta VM
+(1,5 CPU); caché por hash evita re-embeber al reconstruir. Top-1 semántico
+en muestra rala fue mixto: no se declara superioridad semántica sin
+evaluación etiquetada mayor.
+
+Privacidad endurecida: corpus privado rechaza embedder externo (fail
+closed), archivos del índice privado 0600 / directorio 0700, regex de
+secretos ampliada (Bearer, JWT, Google, Slack, credenciales en URL) y
+columnas personales ampliadas (celular, WhatsApp, propietario, titular,
+NIT/RUT) nunca embebidas ni guardadas. Manifiesto registra embedder usado.
