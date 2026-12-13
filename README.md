@@ -142,15 +142,6 @@ identidad de modelo verificada, solo hash→vector, 0600, y
 reconstruir el híbrido del catálogo baja de ~23 min a ~7 s.
 Corpus privado sigue rechazando embedder externo en ambos lados.
 
+---
 
-## Estado, uso y privacidad (revisión 2026-12-13)
-
-**Qué hace:** Companion de la casa para turbovec: búsqueda semántica local del catálogo de Lucas Mateo Tabares Franco, con metadatos DOI y registro de fricciones
-
-**Estado:** activo y en mantenimiento por la casa; revisión de documentación del 2026-12-13.
-
-**Uso:** seguir *Flujos* y *Reglas*; los corpus privados se indexan solo en local y nunca se mezclan entre sí.
-
-**Privacidad:** sin claves, tokens, credenciales ni datos personales u operativos privados en este README; los secretos viven fuera del repositorio, en el almacén seguro.
-
-**Autor:** Lucas Mateo Tabares Franco.
+*Cierre (revisión 2026-12-13): activo y en mantenimiento por la casa. Uso: seguir Flujos y Reglas; los corpus privados se indexan solo en local y nunca se mezclan entre sí. Sin claves, tokens ni datos privados en este README; los secretos viven fuera del repositorio, en el almacén seguro. Autor: Lucas Mateo Tabares Franco.*
