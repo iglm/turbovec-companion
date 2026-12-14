@@ -145,3 +145,7 @@ Corpus privado sigue rechazando embedder externo en ambos lados.
 ---
 
 *Cierre (revisión 2026-12-13): activo y en mantenimiento por la casa. Uso: seguir Flujos y Reglas; los corpus privados se indexan solo en local y nunca se mezclan entre sí. Sin claves, tokens ni datos privados en este README; los secretos viven fuera del repositorio, en el almacén seguro. Autor: Lucas Mateo Tabares Franco.*
+
+## Crédito de origen
+
+Gracias a **RyanCodrai** y a los contribuidores de [turbovec](https://github.com/RyanCodrai/turbovec), proyecto bajo licencia MIT, para el que este companion aporta uso diario y mejoras propias.
