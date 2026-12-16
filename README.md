@@ -1,3 +1,5 @@
+**Español** | [English](README.en.md)
+
 <p align="center"><img src="assets/hero.svg" alt="turbovec-companion" width="100%"></p>
 
 <p align="center">
