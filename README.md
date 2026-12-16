@@ -151,3 +151,7 @@ Corpus privado sigue rechazando embedder externo en ambos lados.
 ## Crédito de origen
 
 Gracias a **RyanCodrai** y a los contribuidores de [turbovec](https://github.com/RyanCodrai/turbovec), proyecto bajo licencia MIT, para el que este companion aporta uso diario y mejoras propias.
+
+## Chase lleva este companion dentro (2026-12-15)
+
+Chase, el agente liviano en Go de Lucas Mateo Tabares Franco, integra la tecnología turbovec y las mejoras de este companion en su memoria híbrida (índice cuantizado 4-bit/2-bit, oversample ×4 + rerank exacto, BM25 + semántico con RRF, 0 tokens), reimplementadas en Go puro para su binario único. Detalle: [docs/CHASE.md](docs/CHASE.md).
