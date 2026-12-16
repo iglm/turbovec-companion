@@ -155,3 +155,20 @@ Gracias a **RyanCodrai** y a los contribuidores de [turbovec](https://github.com
 ## Chase lleva este companion dentro (2026-12-15)
 
 Chase, el agente liviano en Go de Lucas Mateo Tabares Franco, integra la tecnología turbovec y las mejoras de este companion en su memoria híbrida (índice cuantizado 4-bit/2-bit, oversample ×4 + rerank exacto, BM25 + semántico con RRF, 0 tokens), reimplementadas en Go puro para su binario único. Detalle: [docs/CHASE.md](docs/CHASE.md).
+
+<!-- donaciones-lucas-mateo -->
+## Apoya este proyecto
+
+Este proyecto es gratuito y de código abierto bajo su licencia, y seguirá siéndolo. Si te resulta útil y quieres apoyar el trabajo de Lucas Mateo Tabares Franco, puedes hacer una donación voluntaria. Donar no es requisito para usarlo, no compra funciones ni soporte, y no cambia la licencia.
+
+- **Binance Pay ID (UID de Binance):** `73300140`
+
+<details>
+<summary>Donación con criptomonedas</summary>
+
+- **USDT (red BEP20 / BNB Smart Chain):** `0x21a82b85832c9bd69f09481ade36322aff25d125`
+- **BTC (red Bitcoin):** `16QGQmpUQBnkSLtwcQQk8oYvLP9Er6EJQT`
+- **TRX (red Tron / TRC20; depósito mínimo >0,99 TRX):** `TT3zts896npdPcZgv8wTtJRQV7TJzSxaxv`
+
+Usa únicamente la red indicada para cada activo; enviar por otra red puede causar la pérdida de los fondos.
+</details>
